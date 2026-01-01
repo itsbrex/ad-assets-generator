@@ -134,77 +134,76 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 // Tool Definitions (OpenAI Format)
-const analyzeBrandTool = {
+const analyzePersonTool = {
   type: "function" as const,
   function: {
-    name: "analyze_brand_identity",
-    description: "Analyzes the image to extract brand colors, mood, and subject matter to inform the creative brief. Also detects brand elements like name and logo presence.",
+    name: "analyze_person",
+    description: "Analyzes the image to extract information about the person and setting to inform wedding dress generation.",
     parameters: {
       type: "object",
       properties: {
-        colors: {
-          type: "array",
-          items: { type: "string" },
-          description: "Hex codes of dominant brand colors found in the image.",
+        bodyType: {
+          type: "string",
+          description: "General body type description (e.g., slim, athletic, curvy, petite, tall).",
+        },
+        skinTone: {
+          type: "string",
+          description: "Skin tone description (e.g., fair, light, medium, olive, tan, dark, deep).",
+        },
+        hairColor: {
+          type: "string",
+          description: "Hair color (e.g., blonde, brunette, black, red, auburn).",
+        },
+        hairStyle: {
+          type: "string",
+          description: "Hair style description (e.g., long flowing, updo, short, wavy, straight, braided).",
+        },
+        setting: {
+          type: "string",
+          description: "The background/setting of the photo (e.g., indoor studio, outdoor garden, beach, urban).",
         },
         mood: {
           type: "string",
-          description: "The emotional tone of the image (e.g., Energetic, Serene, Luxury, Minimalist).",
+          description: "The overall mood/style that would suit this person (e.g., elegant, romantic, modern, classic, bohemian, glamorous).",
         },
-        subject: {
-          type: "string",
-          description: "The main subject of the image.",
-        },
-        brandName: {
-          type: "string",
-          description: "The brand name visible in the image, or inferred from context.",
-        },
-        slogan: {
-          type: "string",
-          description: "A potential marketing slogan derived from the visual context.",
-        },
-        hasLogo: {
-          type: "boolean",
-          description: "Whether a distinct brand logo is detected in this image.",
-        }
       },
-      required: ["colors", "mood", "subject"],
+      required: ["bodyType", "skinTone", "hairColor", "mood"],
     },
   },
 };
 
-const generateImageSpecsTool = {
+const generateDressSpecsTool = {
   type: "function" as const,
   function: {
-    name: "generate_asset_specs",
-    description: "Determines the prompts and aspect ratios for diverse assets.",
+    name: "generate_dress_specs",
+    description: "Generates creative prompts for different wedding dress looks and styles.",
     parameters: {
       type: "object",
       properties: {
         socialPrompts: {
           type: "array",
           items: { type: "string" },
-          description: "3 creative prompts for 9:16 social media stories. High-end product photography style, NO TEXT.",
+          description: "3 creative prompts for 9:16 full-length wedding dress shots. Elegant bridal photography style.",
         },
         portrait34Prompts: {
           type: "array",
           items: { type: "string" },
-          description: "3 creative prompts for 3:4 portrait images. High-end product photography style, NO TEXT.",
+          description: "3 creative prompts for 3:4 bridal portrait images. Classic wedding photography style.",
         },
         videoPrompts: {
           type: "array",
           items: { type: "string" },
-          description: "3 cinematic prompts for 16:9 videos. All for Kling (can include speech/text).",
+          description: "3 cinematic prompts for 16:9 videos showing dress movement and flow.",
         },
         squarePrompts: {
           type: "array",
           items: { type: "string" },
-          description: "3 distinct prompts for 1:1 feed posts. High-end product photography style, NO TEXT.",
+          description: "3 distinct prompts for 1:1 wedding dress images. Elegant bridal photography.",
         },
         landscapePrompts: {
           type: "array",
           items: { type: "string" },
-          description: "3 cinematic prompts for 16:9 landscape images. High-end product photography style, NO TEXT.",
+          description: "3 cinematic prompts for 16:9 wide bridal shots. Editorial wedding photography style.",
         },
       },
       required: ["socialPrompts", "portrait34Prompts", "videoPrompts", "squarePrompts", "landscapePrompts"],
@@ -212,53 +211,49 @@ const generateImageSpecsTool = {
   },
 };
 
-const generateAdCopyTool = {
+const generateDressDescriptionTool = {
   type: "function" as const,
   function: {
-    name: "generate_ad_copy",
-    description: "Generates comprehensive advertising copy including headlines, descriptions, CTAs, hashtags, and social media captions.",
+    name: "generate_dress_description",
+    description: "Generates detailed wedding dress descriptions including style name, silhouette details, and styling suggestions.",
     parameters: {
       type: "object",
       properties: {
-        headline: {
+        styleName: {
           type: "string",
-          description: "Main advertising headline - short, punchy, attention-grabbing (max 10 words).",
+          description: "A romantic name for this dress style (e.g., 'The Ethereal Dream', 'Garden Romance').",
         },
-        tagline: {
+        silhouette: {
           type: "string",
-          description: "Brand tagline or slogan - memorable and brand-aligned.",
+          description: "The dress silhouette type (e.g., A-line, ball gown, mermaid, sheath, trumpet, empire waist).",
         },
         description: {
           type: "string",
-          description: "Main ad description - compelling product/service description (2-3 sentences).",
+          description: "A romantic, detailed description of the wedding dress (2-3 sentences).",
         },
-        cta: {
+        neckline: {
           type: "string",
-          description: "Call-to-action text - action-oriented (e.g., 'Shop Now', 'Learn More', 'Get Started').",
+          description: "The neckline style (e.g., sweetheart, V-neck, off-shoulder, halter, illusion, bateau).",
         },
-        hashtags: {
+        fabric: {
+          type: "string",
+          description: "Primary fabric and texture (e.g., silk satin, tulle, lace, chiffon, organza, crepe).",
+        },
+        details: {
           type: "array",
           items: { type: "string" },
-          description: "Relevant hashtags for social media (5-8 hashtags).",
+          description: "Special details and embellishments (e.g., beading, embroidery, train, buttons, bow).",
         },
-        instagramCaption: {
+        perfectFor: {
           type: "string",
-          description: "Instagram post caption - engaging, emoji-friendly, includes hashtags.",
+          description: "Ideal wedding venue/style (e.g., beach wedding, garden ceremony, church wedding, ballroom reception).",
         },
-        facebookCaption: {
+        accessories: {
           type: "string",
-          description: "Facebook post caption - professional, informative, engaging.",
-        },
-        twitterCaption: {
-          type: "string",
-          description: "Twitter/X post caption - concise, punchy, within character limit.",
-        },
-        linkedinCaption: {
-          type: "string",
-          description: "LinkedIn post caption - professional, B2B focused, thought-leadership tone.",
+          description: "Suggested accessories to pair with the dress (veil, jewelry, shoes, headpiece).",
         },
       },
-      required: ["headline", "description", "cta", "hashtags"],
+      required: ["styleName", "silhouette", "description", "perfectFor"],
     },
   },
 };
@@ -267,13 +262,13 @@ const generateUniquePromptTool = {
   type: "function" as const,
   function: {
     name: "generate_unique_prompt",
-    description: "Generates a unique, creative, and original prompt for asset generation. Each call must produce a completely different and innovative prompt.",
+    description: "Generates a unique, creative, and original prompt for wedding dress visualization. Each call must produce a completely different and innovative bridal look.",
     parameters: {
       type: "object",
       properties: {
         prompt: {
           type: "string",
-          description: "A unique, creative, and original prompt for generating the asset. Must be completely different from any previous prompts. Should be highly creative, visually stunning, and aligned with brand identity.",
+          description: "A unique, creative prompt for generating a wedding dress look. Must describe a specific dress style, silhouette, and details. Should be elegant, romantic, and visually stunning.",
         },
       },
       required: ["prompt"],
@@ -281,7 +276,7 @@ const generateUniquePromptTool = {
   },
 };
 
-export default function AdAssetsGeneratorPage() {
+export default function WeddingDressGeneratorPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentPhase, setCurrentPhase] = useState<'idle' | 'analyzing' | 'generating' | 'completed'>('idle');
   const [progress, setProgress] = useState(0);
@@ -295,11 +290,13 @@ export default function AdAssetsGeneratorPage() {
   const [squareCount, setSquareCount] = useState<number>(1); // 1:1
   const [landscapeCount, setLandscapeCount] = useState<number>(1); // 16:9
   const [videoCount, setVideoCount] = useState<number>(1); // 16:9 videos
-  const [brandContext, setBrandContext] = useState<{
-    colors?: string[];
+  const [personContext, setPersonContext] = useState<{
+    bodyType?: string;
+    skinTone?: string;
+    hairColor?: string;
+    hairStyle?: string;
+    setting?: string;
     mood?: string;
-    subject?: string;
-    brandName?: string;
   } | null>(null);
   const [generatedAssets, setGeneratedAssets] = useState<Asset[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -311,20 +308,19 @@ export default function AdAssetsGeneratorPage() {
   const [singleAssetType, setSingleAssetType] = useState<'image' | 'video'>('image');
   const [singleAssetAspectRatio, setSingleAssetAspectRatio] = useState<'9:16' | '3:4' | '1:1' | '16:9'>('16:9');
   const [singleAssetInstruction, setSingleAssetInstruction] = useState("");
-  const [showAdCopyDialog, setShowAdCopyDialog] = useState(false);
-  const [adCopy, setAdCopy] = useState<{
-    headline?: string;
-    tagline?: string;
+  const [showDressDescriptionDialog, setShowDressDescriptionDialog] = useState(false);
+  const [dressDescription, setDressDescription] = useState<{
+    styleName?: string;
+    silhouette?: string;
     description?: string;
-    cta?: string;
-    hashtags?: string[];
-    instagramCaption?: string;
-    facebookCaption?: string;
-    twitterCaption?: string;
-    linkedinCaption?: string;
+    neckline?: string;
+    fabric?: string;
+    details?: string[];
+    perfectFor?: string;
+    accessories?: string;
   } | null>(null);
-  const [adCopyInstruction, setAdCopyInstruction] = useState("");
-  const [isGeneratingAdCopy, setIsGeneratingAdCopy] = useState(false);
+  const [dressDescriptionInstruction, setDressDescriptionInstruction] = useState("");
+  const [isGeneratingDressDescription, setIsGeneratingDressDescription] = useState(false);
   // Asset variant modal state
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
   const [showAssetVariantDialog, setShowAssetVariantDialog] = useState(false);
@@ -338,7 +334,7 @@ export default function AdAssetsGeneratorPage() {
   // Load history from local storage on mount
   useEffect(() => {
     try {
-      const savedHistory = localStorage.getItem('ad-assets-history');
+      const savedHistory = localStorage.getItem('wedding-dress-history');
       if (savedHistory) {
         const parsed = JSON.parse(savedHistory);
         setHistory(parsed);
@@ -351,7 +347,7 @@ export default function AdAssetsGeneratorPage() {
   // Save history to local storage whenever it changes
   useEffect(() => {
     try {
-      localStorage.setItem('ad-assets-history', JSON.stringify(history));
+      localStorage.setItem('wedding-dress-history', JSON.stringify(history));
     } catch (err) {
       console.error("Failed to save history to localStorage:", err);
     }
@@ -404,7 +400,7 @@ export default function AdAssetsGeneratorPage() {
     return results.filter((url): url is string => url !== null);
   };
 
-  // Analyze image using Gemini 3 Pro
+  // Analyze image using Gemini 3 Pro - analyzes person features for wedding dress generation
   const analyzeImage = async (base64Data: string): Promise<any> => {
     if (!openaiClient) {
       throw new Error("OpenAI client not initialized");
@@ -420,18 +416,18 @@ export default function AdAssetsGeneratorPage() {
           {
             role: "user",
             content: [
-              { type: "text", text: "Analyze this image and call the analyze_brand_identity function." },
+              { type: "text", text: "Analyze this image of a person. Identify their body type, skin tone, hair color, hair style, the setting/background, and what wedding dress style/mood would suit them best. Call the analyze_person function." },
               { type: "image_url", image_url: { url: imageUrl } },
             ],
           },
         ],
-        tools: [analyzeBrandTool],
+        tools: [analyzePersonTool],
         tool_choice: "required",
       });
 
       const toolCall = completion.choices[0]?.message?.tool_calls?.[0];
 
-      if (toolCall && 'function' in toolCall && toolCall.function.name === 'analyze_brand_identity') {
+      if (toolCall && 'function' in toolCall && toolCall.function.name === 'analyze_person') {
         return JSON.parse(toolCall.function.arguments);
       }
 
@@ -441,7 +437,7 @@ export default function AdAssetsGeneratorPage() {
         console.warn("No tool call, trying to parse from content");
         try {
           const parsed = JSON.parse(content);
-          if (parsed.colors || parsed.mood || parsed.subject) {
+          if (parsed.bodyType || parsed.mood || parsed.skinTone) {
             return parsed;
           }
         } catch {
@@ -450,7 +446,7 @@ export default function AdAssetsGeneratorPage() {
       }
 
       console.warn("No tool call returned from analysis, using fallback");
-      return { colors: ["#000000"], mood: "Modern", subject: "Unknown" };
+      return { bodyType: "average", skinTone: "medium", hairColor: "brown", mood: "elegant" };
 
     } catch (e) {
       console.error("Error in analyzeImage:", e);
@@ -458,7 +454,7 @@ export default function AdAssetsGeneratorPage() {
     }
   };
 
-  // Create specs using Gemini 3 Pro
+  // Create specs using Gemini 3 Pro - generates wedding dress style prompts
   const createSpecs = async (context: any, userInstruction?: string, counts?: { portrait: number; portrait34: number; square: number; landscape: number; video: number }): Promise<any> => {
     if (!openaiClient) {
       throw new Error("OpenAI client not initialized");
@@ -471,40 +467,45 @@ export default function AdAssetsGeneratorPage() {
     const lCount = counts?.landscape ?? landscapeCount;
     const vCount = counts?.video ?? videoCount;
 
-    let prompt = `Based on context: ${JSON.stringify(context)}, create:
-    - ${pCount} prompts for social (9:16)
-    - ${p34Count} prompts for portrait (3:4)
-    - ${vCount} prompts for Video (16:9) [All for Kling]
-    - ${sCount} prompts for Square (1:1)
-    - ${lCount} prompts for Landscape (16:9)
+    let prompt = `Based on person analysis: ${JSON.stringify(context)}, create WEDDING DRESS visualization prompts:
+    - ${pCount} prompts for 9:16 (full-length bridal shots)
+    - ${p34Count} prompts for 3:4 (elegant bridal portraits)
+    - ${vCount} prompts for Video 16:9 (dress movement and flow)
+    - ${sCount} prompts for 1:1 (classic wedding photos)
+    - ${lCount} prompts for 16:9 (wide editorial bridal shots)
 
-    CRITICAL: All image prompts must be for "high-end product photography" or "ad shoot" style.
-    They must be EXTREMELY creative and visually stunning.
-    ABSOLUTELY NO TEXT IN IMAGES. Pure visual storytelling.
+    CRITICAL REQUIREMENTS:
+    - Each prompt must describe a SPECIFIC wedding dress style (A-line, ball gown, mermaid, sheath, trumpet, etc.)
+    - Include neckline details (sweetheart, V-neck, off-shoulder, halter, etc.)
+    - Specify fabric and embellishments (lace, tulle, satin, beading, embroidery, train length)
+    - The dress should complement the person's features: ${context.bodyType || 'average'} body type, ${context.skinTone || 'medium'} skin tone
+    - Style mood: ${context.mood || 'elegant'}
+    - KEEP THE SAME PERSON - dress them in the wedding gown
+    - High-end bridal photography style, romantic lighting
+    - Each prompt should be a DIFFERENT dress style
 
     For Video Prompts:
-    - All ${vCount} will be for Kling.
-    - FOCUS: Creative product cinematography. Dynamic camera movements, lighting effects, slow motion.
-    - DO NOT include people speaking or introducing the product unless explicitly requested.
-    - NO "commercial film" style with actors acting out a scene. Focus on the PRODUCT itself in a creative way.
+    - Show the dress in motion: walking, twirling, train flowing
+    - Cinematic bridal videography style
+    - Focus on dress movement, fabric flow, and romantic atmosphere
 
-    Call generate_asset_specs.`;
+    Call generate_dress_specs.`;
 
     if (userInstruction) {
-      prompt += `\n\nIMPORTANT USER INSTRUCTION: ${userInstruction}\nEnsure all prompts align with this instruction.`;
+      prompt += `\n\nIMPORTANT USER STYLE PREFERENCE: ${userInstruction}\nEnsure all dress prompts align with this preference.`;
     }
 
     try {
       const completion = await openaiClient.chat.completions.create({
         model: model,
         messages: [{ role: "user", content: prompt }],
-        tools: [generateImageSpecsTool],
+        tools: [generateDressSpecsTool],
         tool_choice: "required",
       });
 
       const toolCall = completion.choices[0]?.message?.tool_calls?.[0];
 
-      if (toolCall && 'function' in toolCall && toolCall.function.name === 'generate_asset_specs') {
+      if (toolCall && 'function' in toolCall && toolCall.function.name === 'generate_dress_specs') {
         return JSON.parse(toolCall.function.arguments);
       }
 
@@ -525,32 +526,32 @@ export default function AdAssetsGeneratorPage() {
       console.warn("No tool call returned from specs generation, using fallback");
       // Fallback
       return {
-        socialPrompts: Array(pCount).fill("Vibrant lifestyle shot"),
-        portrait34Prompts: Array(p34Count).fill("Elegant portrait composition"),
-        videoPrompts: Array(vCount).fill("Cinematic wide shot"),
-        squarePrompts: Array(sCount).fill("Minimalist product focus"),
-        landscapePrompts: Array(lCount).fill("Wide cinematic product shot")
+        socialPrompts: Array(pCount).fill("Elegant A-line wedding dress with sweetheart neckline, delicate lace bodice, flowing tulle skirt"),
+        portrait34Prompts: Array(p34Count).fill("Classic ball gown wedding dress with off-shoulder neckline, beaded bodice, full satin skirt"),
+        videoPrompts: Array(vCount).fill("Bride walking in flowing mermaid wedding dress, train trailing behind, romantic garden setting"),
+        squarePrompts: Array(sCount).fill("Modern sheath wedding dress with V-neckline, minimalist crepe fabric, elegant simplicity"),
+        landscapePrompts: Array(lCount).fill("Editorial bridal shot, trumpet silhouette wedding dress with dramatic cathedral train")
       };
     } catch (e) {
       console.error("Error in createSpecs:", e);
       return {
-        socialPrompts: Array(pCount).fill("Vibrant lifestyle shot"),
-        portrait34Prompts: Array(p34Count).fill("Elegant portrait composition"),
-        videoPrompts: Array(vCount).fill("Cinematic wide shot"),
-        squarePrompts: Array(sCount).fill("Minimalist product focus"),
-        landscapePrompts: Array(lCount).fill("Wide cinematic product shot")
+        socialPrompts: Array(pCount).fill("Elegant A-line wedding dress with sweetheart neckline, flowing tulle skirt"),
+        portrait34Prompts: Array(p34Count).fill("Classic ball gown wedding dress with off-shoulder neckline"),
+        videoPrompts: Array(vCount).fill("Bride walking in flowing wedding dress, train trailing behind"),
+        squarePrompts: Array(sCount).fill("Modern sheath wedding dress with V-neckline"),
+        landscapePrompts: Array(lCount).fill("Editorial bridal shot, trumpet silhouette with cathedral train")
       };
     }
   };
 
-  // Generate image asset
+  // Generate image asset - wedding dress visualization
   const generateAsset = async (id: string, prompt: string, aspectRatio: Asset['aspectRatio'], sourceImageUrls: string[]) => {
     try {
-      setProgressMessage(`Generating ${aspectRatio} image...`);
+      setProgressMessage(`Generating ${aspectRatio} wedding dress look...`);
 
       const result: any = await fal.subscribe("fal-ai/nano-banana-pro/edit", {
         input: {
-          prompt: "High-end product photography, ad shoot, creative lighting, " + prompt,
+          prompt: "High-end bridal photography, elegant wedding dress, romantic lighting, same person wearing: " + prompt,
           image_urls: sourceImageUrls,
           aspect_ratio: aspectRatio,
           num_inference_steps: 28,
@@ -586,12 +587,12 @@ export default function AdAssetsGeneratorPage() {
     }
   };
 
-  // Generate ad copy
-  const generateAdCopy = async (customInstruction?: string, contextOverride?: typeof brandContext) => {
-    const context = contextOverride || brandContext;
+  // Generate dress description
+  const generateDressDescription = async (customInstruction?: string, contextOverride?: typeof personContext) => {
+    const context = contextOverride || personContext;
 
     if (!context) {
-      setError("Please run initial generation first to analyze brand");
+      setError("Please run initial generation first to analyze the photo");
       return;
     }
 
@@ -600,63 +601,61 @@ export default function AdAssetsGeneratorPage() {
       return;
     }
 
-    setIsGeneratingAdCopy(true);
+    setIsGeneratingDressDescription(true);
 
     const model = "google/gemini-3-pro-preview";
 
-    let prompt = `Based on brand context: ${JSON.stringify(context)}, generate comprehensive advertising copy.
+    let prompt = `Based on person analysis: ${JSON.stringify(context)}, generate a detailed wedding dress description.
 
     Create:
-    - A compelling headline (max 10 words, attention-grabbing)
-    - A memorable tagline/slogan (brand-aligned)
-    - A compelling description (2-3 sentences about the product/service)
-    - A clear call-to-action (action-oriented)
-    - Relevant hashtags (5-8 hashtags for social media)
-    - Instagram caption (engaging, emoji-friendly, includes hashtags)
-    - Facebook caption (professional, informative)
-    - Twitter/X caption (concise, punchy, within character limit)
-    - LinkedIn caption (professional, B2B focused)
+    - A romantic style name for the dress (e.g., 'The Ethereal Dream', 'Garden Romance')
+    - The dress silhouette (A-line, ball gown, mermaid, sheath, trumpet, empire waist)
+    - A romantic, detailed description of the wedding dress (2-3 sentences)
+    - The neckline style (sweetheart, V-neck, off-shoulder, halter, illusion, bateau)
+    - Primary fabric and texture (silk satin, tulle, lace, chiffon, organza, crepe)
+    - Special details and embellishments (beading, embroidery, train, buttons, bow)
+    - Perfect venue/wedding style for this dress (beach, garden, church, ballroom)
+    - Suggested accessories (veil, jewelry, shoes, headpiece)
 
     CRITICAL:
-    - All copy must align with brand mood: ${context.mood}
-    - Subject focus: ${context.subject}
-    - Brand name: ${context.brandName || 'Brand'}
-    - Tone should match the brand identity
-    - Copy should be professional, engaging, and conversion-focused
-    - Social media captions should be platform-appropriate
+    - The dress should complement the person's features
+    - Body type: ${context.bodyType || 'average'}
+    - Skin tone: ${context.skinTone || 'medium'}
+    - Style mood: ${context.mood || 'elegant'}
+    - Make it romantic, aspirational, and detailed
 
-    Call generate_ad_copy.`;
+    Call generate_dress_description.`;
 
     if (customInstruction) {
-      prompt += `\n\nIMPORTANT USER INSTRUCTION: ${customInstruction}\nEnsure all copy aligns with this instruction.`;
+      prompt += `\n\nIMPORTANT USER PREFERENCE: ${customInstruction}\nEnsure the dress description aligns with this preference.`;
     }
 
     try {
       const completion = await openaiClient.chat.completions.create({
         model: model,
         messages: [{ role: "user", content: prompt }],
-        tools: [generateAdCopyTool],
+        tools: [generateDressDescriptionTool],
         tool_choice: "required",
       });
 
       const toolCall = completion.choices[0]?.message?.tool_calls?.[0];
 
-      if (toolCall && 'function' in toolCall && toolCall.function.name === 'generate_ad_copy') {
-        const adCopyResult = JSON.parse(toolCall.function.arguments);
-        setAdCopy(adCopyResult);
-        setShowAdCopyDialog(false);
-        setAdCopyInstruction("");
+      if (toolCall && 'function' in toolCall && toolCall.function.name === 'generate_dress_description') {
+        const dressResult = JSON.parse(toolCall.function.arguments);
+        setDressDescription(dressResult);
+        setShowDressDescriptionDialog(false);
+        setDressDescriptionInstruction("");
       } else {
         // Fallback: try to extract from message content if no tool call
         const content = completion.choices[0]?.message?.content;
         if (content) {
-          console.warn("No tool call for ad copy, trying to parse from content");
+          console.warn("No tool call for dress description, trying to parse from content");
           try {
             const parsed = JSON.parse(content);
-            if (parsed.headline || parsed.description) {
-              setAdCopy(parsed);
-              setShowAdCopyDialog(false);
-              setAdCopyInstruction("");
+            if (parsed.styleName || parsed.description) {
+              setDressDescription(parsed);
+              setShowDressDescriptionDialog(false);
+              setDressDescriptionInstruction("");
               return;
             }
           } catch {
@@ -664,70 +663,68 @@ export default function AdAssetsGeneratorPage() {
           }
         }
 
-        // Generate fallback ad copy
-        console.warn("Using fallback ad copy");
-        const fallbackAdCopy = {
-          headline: `Discover ${context?.brandName || 'Excellence'}`,
-          tagline: `${context?.mood || 'Premium'} Quality`,
-          description: `Experience the ${context?.mood?.toLowerCase() || 'exceptional'} quality of ${context?.subject || 'our products'}. Crafted with care and designed for those who appreciate the finer things.`,
-          cta: "Shop Now",
-          hashtags: ["#premium", "#quality", "#lifestyle", "#brand", "#style"],
-          instagramCaption: `✨ Discover ${context?.brandName || 'excellence'} ✨\n\n${context?.subject || 'Premium products'} that define ${context?.mood?.toLowerCase() || 'style'}.\n\n#premium #quality #lifestyle`,
-          facebookCaption: `Introducing ${context?.brandName || 'our latest collection'}. ${context?.subject || 'Premium products'} crafted with exceptional attention to detail.`,
-          twitterCaption: `Discover ${context?.mood?.toLowerCase() || 'premium'} ${context?.subject || 'quality'}. #NewArrivals`,
-          linkedinCaption: `We're excited to present ${context?.brandName || 'our latest innovation'}. Setting new standards in ${context?.subject || 'quality and design'}.`,
+        // Generate fallback dress description
+        console.warn("Using fallback dress description");
+        const fallbackDescription = {
+          styleName: "The Timeless Elegance",
+          silhouette: "A-line",
+          description: `A stunning ${context?.mood || 'elegant'} wedding dress that perfectly complements your features. Crafted with exquisite attention to detail, this gown embodies timeless bridal beauty.`,
+          neckline: "Sweetheart",
+          fabric: "Tulle and lace",
+          details: ["Delicate beading", "Chapel train", "Covered buttons"],
+          perfectFor: "Garden ceremony or classic church wedding",
+          accessories: "Cathedral veil, pearl earrings, and delicate bracelet",
         };
-        setAdCopy(fallbackAdCopy);
-        setShowAdCopyDialog(false);
-        setAdCopyInstruction("");
+        setDressDescription(fallbackDescription);
+        setShowDressDescriptionDialog(false);
+        setDressDescriptionInstruction("");
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to generate ad copy";
+      const message = err instanceof Error ? err.message : "Failed to generate dress description";
       setError(message);
-      console.error("Ad copy generation error:", err);
+      console.error("Dress description generation error:", err);
 
-      // Even on error, provide fallback ad copy
-      const fallbackAdCopy = {
-        headline: `Discover ${context?.brandName || 'Excellence'}`,
-        tagline: `${context?.mood || 'Premium'} Quality`,
-        description: `Experience exceptional quality. Crafted with care and designed for those who appreciate the finer things.`,
-        cta: "Learn More",
-        hashtags: ["#premium", "#quality", "#lifestyle"],
+      // Even on error, provide fallback dress description
+      const fallbackDescription = {
+        styleName: "The Classic Romance",
+        silhouette: "A-line",
+        description: "An elegant wedding dress with timeless appeal, designed to make you feel beautiful on your special day.",
+        perfectFor: "Traditional wedding ceremony",
       };
-      setAdCopy(fallbackAdCopy);
+      setDressDescription(fallbackDescription);
     } finally {
-      setIsGeneratingAdCopy(false);
+      setIsGeneratingDressDescription(false);
     }
   };
 
-  // Generate unique prompt using AI
+  // Generate unique prompt using AI - for wedding dress variations
   const generateUniquePrompt = async (type: Asset['type'], aspectRatio: Asset['aspectRatio']): Promise<string> => {
-    if (!openaiClient || !brandContext) {
-      throw new Error("OpenAI client or brand context not initialized");
+    if (!openaiClient || !personContext) {
+      throw new Error("OpenAI client or person context not initialized");
     }
 
     const model = "google/gemini-3-pro-preview";
     const assetType = type === 'video' ? 'video' : 'image';
     const aspectRatioText = aspectRatio === '9:16' ? 'vertical (9:16)' : aspectRatio === '1:1' ? 'square (1:1)' : 'landscape (16:9)';
 
-    const prompt = `Based on brand context: ${JSON.stringify(brandContext)}, generate a UNIQUE, CREATIVE, and ORIGINAL prompt for generating a ${assetType} asset.
+    const prompt = `Based on person analysis: ${JSON.stringify(personContext)}, generate a UNIQUE wedding dress visualization prompt.
 
     Requirements:
     - Aspect ratio: ${aspectRatioText}
     - Asset type: ${assetType}
-    - Brand mood: ${brandContext.mood}
-    - Subject: ${brandContext.subject}
-    - Brand name: ${brandContext.brandName || 'Brand'}
-    
+    - Style mood: ${personContext.mood}
+    - Body type: ${personContext.bodyType}
+    - Skin tone: ${personContext.skinTone}
+
     CRITICAL:
-    - This prompt MUST be completely unique and different from any previous prompts
-    - Must be EXTREMELY creative, visually stunning, and innovative
-    - For images: High-end product photography style, NO TEXT, pure visual storytelling
-    - For videos: Cinematic product cinematography, dynamic camera movements, creative lighting (Kling 2.6)
-    - Must align with brand identity but be fresh and original
-    - Each generation should feel like a completely new creative concept
-    
-    Generate a SINGLE, unique prompt that is creative, original, and aligned with the brand.
+    - Generate a COMPLETELY DIFFERENT wedding dress style from any previous prompts
+    - Must describe a specific dress silhouette (A-line, ball gown, mermaid, sheath, trumpet)
+    - Include neckline, fabric, and embellishment details
+    - For images: Elegant bridal photography, romantic lighting, keep the same person
+    - For videos: Show the dress in motion - walking, twirling, train flowing, cinematic bridal style
+    - Each generation should feature a distinctly different wedding dress design
+
+    Generate a SINGLE, unique wedding dress prompt.
     Call generate_unique_prompt.`;
 
     try {
@@ -764,27 +761,32 @@ export default function AdAssetsGeneratorPage() {
 
       // Fallback to a timestamped unique prompt
       const timestamp = Date.now();
+      const dressStyles = ['A-line', 'ball gown', 'mermaid', 'sheath', 'trumpet'];
+      const necklines = ['sweetheart', 'V-neck', 'off-shoulder', 'halter', 'illusion'];
+      const randomDress = dressStyles[timestamp % dressStyles.length];
+      const randomNeckline = necklines[(timestamp + 2) % necklines.length];
+
       if (type === 'video') {
-        return `Cinematic ${brandContext.subject} showcase, ${brandContext.mood} atmosphere, dynamic camera movement, creative lighting, unique composition ${timestamp}, 4k quality, award-winning cinematography.`;
+        return `Bride walking in ${personContext.mood || 'elegant'} ${randomDress} wedding dress with ${randomNeckline} neckline, flowing train, romantic movement, cinematic bridal video ${timestamp}`;
       } else {
-        return `High-end product photography, ${brandContext.subject}, ${brandContext.mood} mood, creative composition, unique perspective ${timestamp}, award-winning visual, professional ad shoot style.`;
+        return `${personContext.mood || 'Elegant'} ${randomDress} wedding dress with ${randomNeckline} neckline, delicate lace details, bridal photography ${timestamp}`;
       }
     } catch (err) {
       console.error("Unique prompt generation error:", err);
       // Fallback to a timestamped unique prompt
       const timestamp = Date.now();
       if (type === 'video') {
-        return `Cinematic ${brandContext.subject} showcase, ${brandContext.mood} atmosphere, dynamic camera movement, creative lighting, unique composition ${timestamp}, 4k quality, award-winning cinematography.`;
+        return `Bride in flowing ${personContext.mood || 'elegant'} wedding dress, romantic movement, train flowing, cinematic bridal video ${timestamp}`;
       } else {
-        return `High-end product photography, ${brandContext.subject}, ${brandContext.mood} mood, creative composition, unique perspective ${timestamp}, award-winning visual, professional ad shoot style.`;
+        return `${personContext.mood || 'Elegant'} wedding dress, sweetheart neckline, lace bodice, tulle skirt, bridal photography ${timestamp}`;
       }
     }
   };
 
   // Generate single asset variant
   const generateSingleAssetVariant = async (type: Asset['type'], aspectRatio: Asset['aspectRatio'], customInstruction?: string) => {
-    if (!brandContext) {
-      setError("Please run initial generation first to analyze brand");
+    if (!personContext) {
+      setError("Please run initial generation first to analyze the photo");
       return;
     }
 
@@ -828,9 +830,9 @@ export default function AdAssetsGeneratorPage() {
           // Fallback with timestamp for uniqueness
           const timestamp = Date.now();
           if (type === 'video') {
-            prompt = `Cinematic ${brandContext.subject} showcase, ${brandContext.mood} atmosphere, dynamic camera movement, creative lighting, unique composition ${timestamp}, 4k quality.`;
+            prompt = `Bride in ${personContext.mood || 'elegant'} wedding dress, flowing train, romantic movement, cinematic bridal video ${timestamp}`;
           } else {
-            prompt = `High-end product photography, ${brandContext.subject}, ${brandContext.mood} mood, creative composition, unique perspective ${timestamp}, award-winning visual.`;
+            prompt = `${personContext.mood || 'Elegant'} wedding dress, sweetheart neckline, lace details, bridal photography ${timestamp}`;
           }
         }
       }
@@ -853,15 +855,15 @@ export default function AdAssetsGeneratorPage() {
     }
   };
 
-  // Generate video workflow
+  // Generate video workflow - for wedding dress movement videos
   const generateVideoWorkflow = async (id: string, prompt: string, sourceImageUrls: string[]) => {
     try {
       setProgressMessage(`Generating video keyframe...`);
 
-      // 1. Generate keyframe
+      // 1. Generate keyframe with bride in wedding dress
       const imageResult: any = await fal.subscribe("fal-ai/nano-banana-pro/edit", {
         input: {
-          prompt: "Cinematic, clean composition, no text, " + prompt,
+          prompt: "Elegant bridal photography, wedding dress, romantic lighting, same person wearing: " + prompt,
           image_urls: sourceImageUrls,
           aspect_ratio: "16:9",
           output_format: "png"
@@ -874,9 +876,9 @@ export default function AdAssetsGeneratorPage() {
       if (!imageUrl) throw new Error(`Failed to generate keyframe.`);
 
       // 2. Generate Video with Kling 2.6
-      setProgressMessage(`Generating video with Kling 2.6...`);
+      setProgressMessage(`Generating bridal video with Kling 2.6...`);
 
-      const videoPrompt = `Cinematic, high-end product video, ${prompt}`;
+      const videoPrompt = `Cinematic bridal video, elegant wedding dress movement, ${prompt}`;
 
       const result: any = await fal.subscribe("fal-ai/kling-video/v2.6/pro/image-to-video", {
         input: {
@@ -945,7 +947,7 @@ export default function AdAssetsGeneratorPage() {
 
       if (customInstruction) {
         prompt = customInstruction;
-      } else if (brandContext) {
+      } else if (personContext) {
         // Generate unique prompt using AI
         try {
           prompt = await generateUniquePrompt(type, aspectRatio);
@@ -953,13 +955,13 @@ export default function AdAssetsGeneratorPage() {
           console.error("Failed to generate unique prompt:", err);
           const timestamp = Date.now();
           if (type === 'video') {
-            prompt = `Cinematic ${brandContext.subject} showcase, ${brandContext.mood} atmosphere, dynamic camera movement, creative lighting, unique composition ${timestamp}, 4k quality.`;
+            prompt = `Bride in ${personContext.mood || 'elegant'} wedding dress, flowing train, romantic movement, cinematic bridal video ${timestamp}`;
           } else {
-            prompt = `High-end product photography, ${brandContext.subject}, ${brandContext.mood} mood, creative composition, unique perspective ${timestamp}, award-winning visual.`;
+            prompt = `${personContext.mood || 'Elegant'} wedding dress, sweetheart neckline, lace details, bridal photography ${timestamp}`;
           }
         }
       } else {
-        prompt = `Creative variant, high-end product photography, unique composition ${Date.now()}`;
+        prompt = `Elegant wedding dress, romantic bridal photography, unique style ${Date.now()}`;
       }
 
       // Update asset description with actual prompt
@@ -1013,11 +1015,11 @@ export default function AdAssetsGeneratorPage() {
       } else {
         // For image, use source image for img2img style generation
         try {
-          setProgressMessage(`Generating image variant...`);
+          setProgressMessage(`Generating wedding dress variant...`);
 
           const result: any = await fal.subscribe("fal-ai/nano-banana-pro/edit", {
             input: {
-              prompt: "High-end product photography, ad shoot, creative lighting, " + prompt,
+              prompt: "High-end bridal photography, elegant wedding dress, romantic lighting, same person wearing: " + prompt,
               image_urls: [sourceAsset.url],
               aspect_ratio: aspectRatio,
               num_inference_steps: 28,
@@ -1077,43 +1079,43 @@ export default function AdAssetsGeneratorPage() {
 
     setIsProcessing(true);
     setProgress(0);
-    setProgressMessage("Uploading images...");
+    setProgressMessage("Uploading photo...");
     setError(null);
     setCurrentPhase('analyzing');
-    setBrandContext(null);
+    setPersonContext(null);
     setGeneratedAssets([]);
 
     try {
       // Phase 1: Upload images
-      setProgressMessage("Uploading source assets to secure storage...");
+      setProgressMessage("Uploading your photo to secure storage...");
       setProgress(10);
       const uploadedUrls = await uploadSourceImages(uploadedImages);
       setUploadedSourceUrls(uploadedUrls);
 
       if (uploadedUrls.length === 0) {
-        throw new Error("Failed to upload source images.");
+        throw new Error("Failed to upload photo.");
       }
 
-      // Phase 2: Analyze brand
-      setProgressMessage("Analyzing brand identity...");
+      // Phase 2: Analyze person
+      setProgressMessage("Analyzing your features...");
       setProgress(20);
       const primaryImageBase64 = await fileToBase64(uploadedImages[0]);
       const analysisResult = await analyzeImage(primaryImageBase64);
 
-      if (!analysisResult) throw new Error("Failed to analyze image");
+      if (!analysisResult) throw new Error("Failed to analyze photo");
 
-      setBrandContext(analysisResult);
+      setPersonContext(analysisResult);
       setProgress(30);
 
-      // Phase 3: Create specs
-      setProgressMessage("Formulating cross-platform strategy...");
+      // Phase 3: Create dress specs
+      setProgressMessage("Creating wedding dress styles...");
       setProgress(40);
       const counts = { portrait: portraitCount, portrait34: portrait34Count, square: squareCount, landscape: landscapeCount, video: videoCount };
-      const specs = await createSpecs({ mood: analysisResult.mood, subject: analysisResult.subject }, userInstruction, counts);
+      const specs = await createSpecs({ mood: analysisResult.mood, bodyType: analysisResult.bodyType, skinTone: analysisResult.skinTone }, userInstruction, counts);
 
-      // Phase 4: Generate assets
+      // Phase 4: Generate wedding dress looks
       setCurrentPhase('generating');
-      setProgressMessage("Generating assets...");
+      setProgressMessage("Generating wedding dress looks...");
       setProgress(50);
 
       const pendingTasks: Array<() => Promise<void>> = [];
@@ -1174,20 +1176,20 @@ export default function AdAssetsGeneratorPage() {
       // Execute all tasks in parallel
       await Promise.all(pendingTasks.map(task => task()));
 
-      // Phase 5: Auto-generate ad copy
-      setIsGeneratingAdCopy(true);
+      // Phase 5: Auto-generate dress description
+      setIsGeneratingDressDescription(true);
       try {
-        await generateAdCopy(userInstruction || undefined, analysisResult);
+        await generateDressDescription(userInstruction || undefined, analysisResult);
       } catch (err) {
-        console.error("Auto ad copy generation error:", err);
-        // Don't fail the whole process if ad copy fails
+        console.error("Auto dress description generation error:", err);
+        // Don't fail the whole process if description fails
       } finally {
-        setIsGeneratingAdCopy(false);
+        setIsGeneratingDressDescription(false);
       }
 
       setCurrentPhase('completed');
       setProgress(100);
-      setProgressMessage("All assets generated successfully!");
+      setProgressMessage("All wedding dress looks generated successfully!");
 
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to generate assets";
@@ -1205,8 +1207,9 @@ export default function AdAssetsGeneratorPage() {
     setUploadedImages([]);
     setPreviewUrls([]);
     setUserInstruction("");
-    setBrandContext(null);
+    setPersonContext(null);
     setGeneratedAssets([]);
+    setDressDescription(null);
     setError(null);
     setUploadedSourceUrls([]);
     setPortraitCount(1);
@@ -1279,7 +1282,7 @@ export default function AdAssetsGeneratorPage() {
         description: asset.description,
         url: asset.url,
         timestamp: Date.now(),
-        brandName: brandContext?.brandName,
+        brandName: dressDescription?.styleName,
       };
       setHistory(prev => [historyItem, ...prev].slice(0, 100)); // Keep max 100 items
     }
@@ -1324,7 +1327,7 @@ export default function AdAssetsGeneratorPage() {
               <a href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
                 <FalLogo className="w-8 h-8 transition-transform duration-300 hover:scale-110" style={{ color: '#e7083e' }} />
                 <div className="h-6 w-px bg-white/10" />
-                <span className="text-sm font-semibold text-white/90 tracking-wide">Ad Assets Generator</span>
+                <span className="text-sm font-semibold text-white/90 tracking-wide">Wedding Dress Generator</span>
               </a>
 
               {/* Right - API Settings & Info */}
@@ -1375,10 +1378,10 @@ export default function AdAssetsGeneratorPage() {
                   <div className="space-y-6">
                     <div>
                       <h2 className="text-xl font-semibold text-white tracking-tight mb-2">
-                        Generation Settings
+                        Dress Style Settings
                       </h2>
                       <p className="text-white/40 text-sm">
-                        Configure asset generation parameters
+                        Configure wedding dress generation options
                       </p>
                     </div>
 
@@ -1386,7 +1389,7 @@ export default function AdAssetsGeneratorPage() {
                     <div className="space-y-4">
                       <label className="text-xs font-medium text-white/50 uppercase tracking-wider flex items-center gap-2">
                         <ImageIcon className="w-3.5 h-3.5" style={{ color: '#e7083e' }} />
-                        Assets per Aspect Ratio
+                        Looks per Aspect Ratio
                       </label>
 
                       {/* Portrait 9:16 */}
@@ -1521,16 +1524,16 @@ export default function AdAssetsGeneratorPage() {
                     <div className="space-y-2">
                       <label className="text-xs font-medium text-white/50 uppercase tracking-wider flex items-center gap-2">
                         <SparklesIcon className="w-3.5 h-3.5" style={{ color: '#e7083e' }} />
-                        Custom Instruction (Optional)
+                        Style Preferences (Optional)
                       </label>
                       <Input
                         value={userInstruction}
                         onChange={(e) => setUserInstruction(e.target.value)}
                         className="h-12 bg-white/[0.03] border-white/[0.08] text-white placeholder:text-white/20 hover:bg-white/[0.06] hover:border-white/[0.12] focus:bg-white/[0.06] transition-all duration-200 rounded-none"
-                        placeholder="e.g., Create vibrant, energetic assets"
+                        placeholder="e.g., Bohemian style, lace details, beach wedding"
                       />
                       <p className="text-[10px] text-white/30">
-                        Optional instruction to guide asset generation
+                        Optional: Describe your preferred wedding dress style
                       </p>
                     </div>
 
@@ -1558,7 +1561,7 @@ export default function AdAssetsGeneratorPage() {
                         ) : (
                           <span className="flex items-center gap-3">
                             <SparklesIcon className="w-5 h-5" />
-                            Generate Assets
+                            Generate Wedding Dress Looks
                           </span>
                         )}
                       </Button>
@@ -1581,10 +1584,10 @@ export default function AdAssetsGeneratorPage() {
                   <div className="flex-1 flex flex-col">
                     <div className="mb-6">
                       <h2 className="text-xl font-semibold text-white tracking-tight mb-2">
-                        Upload Images
+                        Upload Your Photo
                       </h2>
                       <p className="text-white/40 text-sm">
-                        Drag & drop or click to select brand images
+                        Drag & drop or click to select a photo of yourself
                       </p>
                     </div>
 
@@ -1647,7 +1650,7 @@ export default function AdAssetsGeneratorPage() {
                             </div>
                             <div className="space-y-2">
                               <p className="text-lg font-semibold text-white">
-                                Drop your images here
+                                Drop your photo here
                               </p>
                               <p className="text-sm text-white/40">
                                 or click to browse
@@ -1686,66 +1689,54 @@ export default function AdAssetsGeneratorPage() {
                   </div>
                 )}
 
-                {/* Brand Context */}
-                {(brandContext || isProcessing) && (
+                {/* Person Analysis */}
+                {(personContext || isProcessing) && (
                   <Card className="bg-[#0a0a0a] border-white/[0.06] rounded-none">
                     <CardContent className="p-6">
-                      <h3 className="text-sm font-semibold text-white mb-4">Brand Analysis</h3>
-                      {brandContext ? (
+                      <h3 className="text-sm font-semibold text-white mb-4">Your Features</h3>
+                      {personContext ? (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                          {brandContext.colors && (
+                          {personContext.bodyType && (
                             <div>
-                              <p className="text-xs text-white/50 mb-2">Colors</p>
-                              <div className="flex gap-2">
-                                {brandContext.colors.map((color, i) => (
-                                  <div
-                                    key={i}
-                                    className="w-8 h-8 rounded border border-white/10"
-                                    style={{ backgroundColor: color }}
-                                  />
-                                ))}
-                              </div>
+                              <p className="text-xs text-white/50 mb-2">Body Type</p>
+                              <p className="text-sm text-white capitalize">{personContext.bodyType}</p>
                             </div>
                           )}
-                          {brandContext.mood && (
+                          {personContext.skinTone && (
                             <div>
-                              <p className="text-xs text-white/50 mb-2">Mood</p>
-                              <p className="text-sm text-white">{brandContext.mood}</p>
+                              <p className="text-xs text-white/50 mb-2">Skin Tone</p>
+                              <p className="text-sm text-white capitalize">{personContext.skinTone}</p>
                             </div>
                           )}
-                          {brandContext.subject && (
+                          {personContext.hairColor && (
                             <div>
-                              <p className="text-xs text-white/50 mb-2">Subject</p>
-                              <p className="text-sm text-white">{brandContext.subject}</p>
+                              <p className="text-xs text-white/50 mb-2">Hair</p>
+                              <p className="text-sm text-white capitalize">{personContext.hairColor}</p>
                             </div>
                           )}
-                          {brandContext.brandName && (
+                          {personContext.mood && (
                             <div>
-                              <p className="text-xs text-white/50 mb-2">Brand</p>
-                              <p className="text-sm text-white">{brandContext.brandName}</p>
+                              <p className="text-xs text-white/50 mb-2">Recommended Style</p>
+                              <p className="text-sm text-white capitalize">{personContext.mood}</p>
                             </div>
                           )}
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                           <div>
-                            <p className="text-xs text-white/50 mb-2">Colors</p>
-                            <div className="flex gap-2">
-                              {[1, 2, 3].map((i) => (
-                                <div key={i} className="w-8 h-8 rounded border border-white/10 bg-white/[0.05] animate-pulse" />
-                              ))}
-                            </div>
+                            <p className="text-xs text-white/50 mb-2">Body Type</p>
+                            <div className="h-5 w-24 bg-white/[0.1] rounded-none animate-pulse" />
                           </div>
                           <div>
-                            <p className="text-xs text-white/50 mb-2">Mood</p>
-                            <div className="h-5 w-32 bg-white/[0.1] rounded-none animate-pulse" />
+                            <p className="text-xs text-white/50 mb-2">Skin Tone</p>
+                            <div className="h-5 w-24 bg-white/[0.1] rounded-none animate-pulse" />
                           </div>
                           <div>
-                            <p className="text-xs text-white/50 mb-2">Subject</p>
-                            <div className="h-5 w-40 bg-white/[0.1] rounded-none animate-pulse" />
+                            <p className="text-xs text-white/50 mb-2">Hair</p>
+                            <div className="h-5 w-24 bg-white/[0.1] rounded-none animate-pulse" />
                           </div>
                           <div>
-                            <p className="text-xs text-white/50 mb-2">Brand</p>
+                            <p className="text-xs text-white/50 mb-2">Recommended Style</p>
                             <div className="h-5 w-24 bg-white/[0.1] rounded-none animate-pulse" />
                           </div>
                         </div>
@@ -1754,23 +1745,23 @@ export default function AdAssetsGeneratorPage() {
                   </Card>
                 )}
 
-                {/* Ad Copy and Assets Layout */}
-                {(adCopy || isGeneratingAdCopy || generatedAssets.length > 0 || isProcessing) && (
+                {/* Dress Details and Assets Layout */}
+                {(dressDescription || isGeneratingDressDescription || generatedAssets.length > 0 || isProcessing) && (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Ad Copy Section - Left */}
+                    {/* Dress Details Section - Left */}
                     <div>
                       <Card className="bg-[#0a0a0a] border-white/[0.06] rounded-none">
                         <CardContent className="p-6">
                           <div className="flex items-center justify-between mb-4">
                             <h3 className="text-lg font-semibold text-white flex items-center gap-2">
                               <SparklesIcon className="w-5 h-5" style={{ color: '#e7083e' }} />
-                              Ad Copy
+                              Dress Details
                             </h3>
-                            {brandContext && adCopy && !isProcessing && (
+                            {personContext && dressDescription && !isProcessing && (
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => setShowAdCopyDialog(true)}
+                                onClick={() => setShowDressDescriptionDialog(true)}
                                 className="text-white/60 hover:text-white rounded-none border border-white/10 hover:border-white/20"
                                 disabled={!hasUserKey}
                               >
@@ -1780,7 +1771,7 @@ export default function AdAssetsGeneratorPage() {
                             )}
                           </div>
 
-                          {(isGeneratingAdCopy || (isProcessing && !adCopy)) ? (
+                          {(isGeneratingDressDescription || (isProcessing && !dressDescription)) ? (
                               <div className="space-y-6">
                                 {/* Skeleton Loaders */}
                                 <div className="space-y-2">
@@ -1799,61 +1790,59 @@ export default function AdAssetsGeneratorPage() {
                                   <div className="h-3 w-32 bg-white/[0.1] rounded-none animate-pulse" />
                                   <div className="h-8 w-32 bg-white/[0.1] rounded-none animate-pulse" />
                                 </div>
-                                <Separator className="bg-white/[0.06]" />
-                                <div className="space-y-4">
-                                  <div className="h-3 w-40 bg-white/[0.1] rounded-none animate-pulse" />
-                                  {[1, 2, 3, 4].map((i) => (
-                                    <div key={i} className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-none">
-                                      <div className="h-4 w-20 bg-white/[0.1] rounded-none animate-pulse mb-2" />
-                                      <div className="h-12 w-full bg-white/[0.1] rounded-none animate-pulse" />
-                                    </div>
-                                  ))}
-                                </div>
                               </div>
-                            ) : adCopy && (
+                            ) : dressDescription && (
                               <div className="space-y-6">
-                                {/* Headline */}
-                                {adCopy.headline && (
+                                {/* Style Name */}
+                                {dressDescription.styleName && (
                                   <div>
-                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Headline</p>
-                                    <p className="text-xl font-bold text-white">{adCopy.headline}</p>
+                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Style Name</p>
+                                    <p className="text-xl font-bold text-white italic">{dressDescription.styleName}</p>
                                   </div>
                                 )}
 
-                                {/* Tagline */}
-                                {adCopy.tagline && (
+                                {/* Silhouette */}
+                                {dressDescription.silhouette && (
                                   <div>
-                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Tagline</p>
-                                    <p className="text-lg font-medium text-white/90 italic">{adCopy.tagline}</p>
-                                  </div>
-                                )}
-
-                                {/* Description */}
-                                {adCopy.description && (
-                                  <div>
-                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Description</p>
-                                    <p className="text-sm text-white/80 leading-relaxed">{adCopy.description}</p>
-                                  </div>
-                                )}
-
-                                {/* CTA */}
-                                {adCopy.cta && (
-                                  <div>
-                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Call to Action</p>
+                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Silhouette</p>
                                     <Badge className="bg-[#e7083e] text-white border-none rounded-none px-4 py-2 text-sm font-semibold">
-                                      {adCopy.cta}
+                                      {dressDescription.silhouette}
                                     </Badge>
                                   </div>
                                 )}
 
-                                {/* Hashtags */}
-                                {adCopy.hashtags && adCopy.hashtags.length > 0 && (
+                                {/* Description */}
+                                {dressDescription.description && (
                                   <div>
-                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Hashtags</p>
+                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Description</p>
+                                    <p className="text-sm text-white/80 leading-relaxed italic">{dressDescription.description}</p>
+                                  </div>
+                                )}
+
+                                {/* Neckline & Fabric */}
+                                <div className="grid grid-cols-2 gap-4">
+                                  {dressDescription.neckline && (
+                                    <div>
+                                      <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Neckline</p>
+                                      <p className="text-sm text-white">{dressDescription.neckline}</p>
+                                    </div>
+                                  )}
+                                  {dressDescription.fabric && (
+                                    <div>
+                                      <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Fabric</p>
+                                      <p className="text-sm text-white">{dressDescription.fabric}</p>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Details */}
+                                {dressDescription.details && dressDescription.details.length > 0 && (
+                                  <div>
+                                    <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Special Details</p>
                                     <div className="flex flex-wrap gap-2">
-                                      {adCopy.hashtags.map((tag, i) => (
+                                      {dressDescription.details.map((detail, i) => (
                                         <Badge key={i} className="bg-white/[0.05] text-white/70 border-white/[0.1] rounded-none">
-                                          #{tag}
+                                          {detail}
                                         </Badge>
                                       ))}
                                     </div>
@@ -1862,51 +1851,19 @@ export default function AdAssetsGeneratorPage() {
 
                                 <Separator className="bg-white/[0.06]" />
 
-                                {/* Social Media Captions */}
+                                {/* Perfect For & Accessories */}
                                 <div className="space-y-4">
-                                  <p className="text-xs text-white/50 uppercase tracking-wider">Social Media Captions</p>
-
-                                  {adCopy.instagramCaption && (
+                                  {dressDescription.perfectFor && (
                                     <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-none">
-                                      <div className="flex items-center gap-2 mb-2">
-                                        <Badge className="bg-purple-600 text-white border-none rounded-none text-xs">
-                                          Instagram
-                                        </Badge>
-                                      </div>
-                                      <p className="text-sm text-white/80 whitespace-pre-wrap">{adCopy.instagramCaption}</p>
+                                      <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Perfect For</p>
+                                      <p className="text-sm text-white/80">{dressDescription.perfectFor}</p>
                                     </div>
                                   )}
 
-                                  {adCopy.facebookCaption && (
+                                  {dressDescription.accessories && (
                                     <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-none">
-                                      <div className="flex items-center gap-2 mb-2">
-                                        <Badge className="bg-blue-600 text-white border-none rounded-none text-xs">
-                                          Facebook
-                                        </Badge>
-                                      </div>
-                                      <p className="text-sm text-white/80 whitespace-pre-wrap">{adCopy.facebookCaption}</p>
-                                    </div>
-                                  )}
-
-                                  {adCopy.twitterCaption && (
-                                    <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-none">
-                                      <div className="flex items-center gap-2 mb-2">
-                                        <Badge className="bg-black text-white border-none rounded-none text-xs">
-                                          Twitter/X
-                                        </Badge>
-                                      </div>
-                                      <p className="text-sm text-white/80 whitespace-pre-wrap">{adCopy.twitterCaption}</p>
-                                    </div>
-                                  )}
-
-                                  {adCopy.linkedinCaption && (
-                                    <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-none">
-                                      <div className="flex items-center gap-2 mb-2">
-                                        <Badge className="bg-blue-700 text-white border-none rounded-none text-xs">
-                                          LinkedIn
-                                        </Badge>
-                                      </div>
-                                      <p className="text-sm text-white/80 whitespace-pre-wrap">{adCopy.linkedinCaption}</p>
+                                      <p className="text-xs text-white/50 mb-2 uppercase tracking-wider">Suggested Accessories</p>
+                                      <p className="text-sm text-white/80">{dressDescription.accessories}</p>
                                     </div>
                                   )}
                                 </div>
@@ -1916,13 +1873,13 @@ export default function AdAssetsGeneratorPage() {
                         </Card>
                     </div>
 
-                    {/* Generated Assets Grid - Right */}
+                    {/* Generated Wedding Dress Looks Grid - Right */}
                     <div>
                       <div>
                         <div className="flex items-center justify-between mb-4">
-                          <h3 className="text-lg font-semibold text-white">Generated Assets</h3>
+                          <h3 className="text-lg font-semibold text-white">Wedding Dress Looks</h3>
                           <div className="flex items-center gap-2">
-                            {brandContext && !isProcessing && (
+                            {personContext && !isProcessing && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -2036,16 +1993,16 @@ export default function AdAssetsGeneratorPage() {
               </div>
             )}
 
-            {/* Ad Copy Generation Dialog */}
-            <Dialog open={showAdCopyDialog} onOpenChange={setShowAdCopyDialog}>
+            {/* Dress Description Generation Dialog */}
+            <Dialog open={showDressDescriptionDialog} onOpenChange={setShowDressDescriptionDialog}>
               <DialogContent className="bg-[#0a0a0a] border-white/[0.08] rounded-none max-w-md">
                 <DialogHeader>
                   <DialogTitle className="text-white flex items-center gap-2">
                     <SparklesIcon className="w-5 h-5" style={{ color: '#e7083e' }} />
-                    Generate Ad Copy
+                    Generate Dress Description
                   </DialogTitle>
                   <DialogDescription className="text-white/60">
-                    Create compelling advertising copy including headlines, descriptions, CTAs, and social media captions
+                    Create a detailed description of a wedding dress style including silhouette, fabric, and accessories
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 mt-4">
@@ -2053,16 +2010,16 @@ export default function AdAssetsGeneratorPage() {
                   <div className="space-y-2">
                     <label className="text-xs font-medium text-white/50 uppercase tracking-wider flex items-center gap-2">
                       <SparklesIcon className="w-3.5 h-3.5" style={{ color: '#e7083e' }} />
-                      Custom Instruction (Optional)
+                      Style Preference (Optional)
                     </label>
                     <Input
-                      value={adCopyInstruction}
-                      onChange={(e) => setAdCopyInstruction(e.target.value)}
+                      value={dressDescriptionInstruction}
+                      onChange={(e) => setDressDescriptionInstruction(e.target.value)}
                       className="h-12 bg-white/[0.03] border-white/[0.08] text-white placeholder:text-white/20 hover:bg-white/[0.06] hover:border-white/[0.12] focus:bg-white/[0.06] transition-all duration-200 rounded-none"
-                      placeholder="e.g., Focus on luxury and exclusivity"
+                      placeholder="e.g., Bohemian style, minimalist, princess ball gown"
                     />
                     <p className="text-[10px] text-white/30">
-                      Optional instruction to guide ad copy generation
+                      Optional: Describe your preferred wedding dress style
                     </p>
                   </div>
 
@@ -2072,8 +2029,8 @@ export default function AdAssetsGeneratorPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        setShowAdCopyDialog(false);
-                        setAdCopyInstruction("");
+                        setShowDressDescriptionDialog(false);
+                        setDressDescriptionInstruction("");
                       }}
                       className="flex-1 text-white/60 hover:text-white rounded-none"
                     >
@@ -2082,7 +2039,7 @@ export default function AdAssetsGeneratorPage() {
                     <Button
                       size="sm"
                       onClick={async () => {
-                        await generateAdCopy(adCopyInstruction || undefined);
+                        await generateDressDescription(dressDescriptionInstruction || undefined);
                       }}
                       disabled={!hasUserKey || isProcessing}
                       className="flex-1 rounded-none text-white"
@@ -2090,20 +2047,20 @@ export default function AdAssetsGeneratorPage() {
                       onMouseEnter={(e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.style.backgroundColor = '#d00735'}
                       onMouseLeave={(e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.style.backgroundColor = '#e7083e'}
                     >
-                      Generate Copy
+                      Generate Description
                     </Button>
                   </div>
                 </div>
               </DialogContent>
             </Dialog>
 
-            {/* Single Asset Generation Dialog */}
+            {/* Single Wedding Dress Look Generation Dialog */}
             <Dialog open={showSingleAssetDialog} onOpenChange={setShowSingleAssetDialog}>
               <DialogContent className="bg-[#0a0a0a] border-white/[0.08] rounded-none max-w-md">
                 <DialogHeader>
-                  <DialogTitle className="text-white">Generate Single Asset</DialogTitle>
+                  <DialogTitle className="text-white">Generate New Wedding Dress Look</DialogTitle>
                   <DialogDescription className="text-white/60">
-                    Create a new asset with custom settings
+                    Create a new wedding dress visualization with custom settings
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 mt-4">
@@ -2176,10 +2133,10 @@ export default function AdAssetsGeneratorPage() {
                       value={singleAssetInstruction}
                       onChange={(e) => setSingleAssetInstruction(e.target.value)}
                       className="h-12 bg-white/[0.03] border-white/[0.08] text-white placeholder:text-white/20 hover:bg-white/[0.06] hover:border-white/[0.12] focus:bg-white/[0.06] transition-all duration-200 rounded-none"
-                      placeholder="Leave empty to use brand context automatically"
+                      placeholder="e.g., Mermaid dress with lace details, ball gown with sweetheart neckline"
                     />
                     <p className="text-[10px] text-white/30">
-                      Optional: Provide custom instruction or leave empty for automatic generation
+                      Optional: Describe a specific wedding dress style or leave empty for AI suggestion
                     </p>
                   </div>
 
@@ -2224,16 +2181,16 @@ export default function AdAssetsGeneratorPage() {
               </DialogContent>
             </Dialog>
 
-            {/* Asset Variant Generation Dialog */}
+            {/* Wedding Dress Variant Generation Dialog */}
             <Dialog open={showAssetVariantDialog} onOpenChange={setShowAssetVariantDialog}>
               <DialogContent className="bg-[#0a0a0a] border-white/[0.08] rounded-none max-w-lg">
                 <DialogHeader>
                   <DialogTitle className="text-white flex items-center gap-2">
                     <SparklesIcon className="w-5 h-5" style={{ color: '#e7083e' }} />
-                    Create Variant
+                    Create Dress Variant
                   </DialogTitle>
                   <DialogDescription className="text-white/60">
-                    Generate a new asset based on this image
+                    Generate a new wedding dress look based on this image
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 mt-4">
@@ -2325,12 +2282,12 @@ export default function AdAssetsGeneratorPage() {
                       value={variantInstruction}
                       onChange={(e) => setVariantInstruction(e.target.value)}
                       className="h-12 bg-white/[0.03] border-white/[0.08] text-white placeholder:text-white/20 hover:bg-white/[0.06] hover:border-white/[0.12] focus:bg-white/[0.06] transition-all duration-200 rounded-none"
-                      placeholder="e.g., More dramatic lighting, different angle..."
+                      placeholder="e.g., Different neckline, more lace, add a train..."
                     />
                     <p className="text-[10px] text-white/30">
                       {variantType === 'video'
-                        ? "This image will be used as the starting frame for the video"
-                        : "Leave empty to generate a creative variant automatically"}
+                        ? "This image will be used as the starting frame for the bridal video"
+                        : "Leave empty to generate a new wedding dress style automatically"}
                     </p>
                   </div>
 

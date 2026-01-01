@@ -9,8 +9,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Ad Assets Generator",
-  description: "Generate creative ad assets with AI",
+  title: "Wedding Dress Generator",
+  description: "Visualize yourself in beautiful wedding dresses with AI",
 };
 
 export default function RootLayout({
